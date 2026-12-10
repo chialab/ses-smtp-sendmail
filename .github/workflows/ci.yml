@@ -64,6 +64,7 @@ jobs:
             --cap-drop ALL --security-opt no-new-privileges --read-only -e EMULATOR_TELEMETRY \
             -p 127.0.0.1:9297:9297 -v "$EMULATOR_DIR:/home/emulator/.aws/emulator/9297" \
             aws-emulator --idle-timeout 900
+          timeout 60 sh -c 'until [ -s "$1" ]; do sleep 1; done' sh "$EMULATOR_DIR/ca.pem" # curl won't retry without it
           curl -sf --retry 30 --retry-delay 1 --retry-all-errors --cacert "$EMULATOR_DIR/ca.pem" \
             https://127.0.0.1:9297/__admin/health
       - run: go test -tags integration -run TestIntegration -count=1 -v ./...

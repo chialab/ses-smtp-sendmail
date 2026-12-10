@@ -47,6 +47,7 @@ mkdir -p ~/.aws/emulator/9297
 docker run -d --rm --name aws-emulator --cap-drop ALL --security-opt no-new-privileges --read-only \
   -e EMULATOR_TELEMETRY=off -p 127.0.0.1:9297:9297 \
   -v ~/.aws/emulator/9297:/home/emulator/.aws/emulator/9297 aws-emulator --idle-timeout 1800
+until [ -s ~/.aws/emulator/9297/ca.pem ]; do sleep 1; done
 curl -sf --retry 30 --retry-delay 1 --retry-all-errors --cacert ~/.aws/emulator/9297/ca.pem \
   https://127.0.0.1:9297/__admin/health
 
