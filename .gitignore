@@ -1,3 +1,4 @@
 /dist/
 /ses-smtp-sendmail
 /coverage.out
+*.htpasswd

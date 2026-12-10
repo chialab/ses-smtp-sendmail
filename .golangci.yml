@@ -1,5 +1,8 @@
 version: "2"
 
+run:
+  build-tags: [integration] # lint integration_test.go too
+
 linters:
   default: all
   disable:
@@ -11,6 +14,17 @@ linters:
   settings:
     varnamelen:
       ignore-names: [tt] # idiomatic name for table-driven test cases
+      ignore-map-index-ok: true
+    ireturn:
+      allow:
+        - anon
+        - error
+        - empty
+        - stdlib
+        # interfaces that go-smtp and go-sasl make us return, and the sender seam for tests
+        - github.com/emersion/go-smtp.Session
+        - github.com/emersion/go-sasl.Server
+        - github.com/chialab/ses-smtp-sendmail.sender
     depguard:
       rules:
         main:
@@ -30,6 +44,9 @@ linters:
       # Repeated literals in test tables are clearer inline than as constants.
       - path: _test\.go
         linters: [goconst]
+      # Test tables grow with the cases they cover.
+      - path: _test\.go
+        linters: [funlen]
 
 formatters:
   enable:
