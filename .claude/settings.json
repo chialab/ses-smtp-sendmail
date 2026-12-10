@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(go build *)",
+      "Bash(go test *)",
+      "Bash(go vet *)",
+      "Bash(go mod tidy)",
+      "Bash(go mod tidy -diff)",
+      "Bash(go mod verify)",
+      "Bash(go mod download)",
+      "Bash(go tool govulncheck *)",
+      "Bash(golangci-lint fmt *)",
+      "Bash(golangci-lint fmt)",
+      "Bash(golangci-lint run *)",
+      "Bash(golangci-lint run)",
+      "Bash(zizmor *)",
+      "Bash(goreleaser check)"
+    ]
+  }
+}

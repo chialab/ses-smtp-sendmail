@@ -1,0 +1,70 @@
+version: 2
+
+project_name: ses-smtp-sendmail
+
+before:
+  hooks:
+    - go test ./...
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64, arm]
+    goarm: ["7"]
+    ignore:
+      - goos: darwin
+        goarch: arm
+      - goos: windows
+        goarch: arm
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - # no version in the name, so releases/latest/download/<name> is a stable URL
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+nfpms:
+  - # same stable naming as the archives; the extension is added per format
+    file_name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}{{ with .Arm }}v{{ . }}{{ end }}"
+    formats: [deb, rpm, apk]
+    bindir: /usr/bin # same path as in the Docker image; no /usr/sbin/sendmail link, it would clash with real MTAs
+    vendor: Chialab srl
+    maintainer: Chialab srl <dev@chialab.it>
+    homepage: https://github.com/chialab/ses-smtp-sendmail
+    description: Sends mail through Amazon SES, as an SMTP relay or as a sendmail replacement.
+    license: MIT
+    contents:
+      - src: LICENSE # MIT requires the notice to ship with every copy
+        dst: /usr/share/doc/ses-smtp-sendmail/LICENSE
+
+checksum:
+  name_template: checksums.txt
+
+release:
+  prerelease: auto # keep -rc/-beta tags out of releases/latest
+
+dockers_v2:
+  - images:
+      - ghcr.io/chialab/ses-smtp-sendmail
+    tags:
+      - "{{ .Version }}"
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+      - linux/arm/v7
+    labels:
+      org.opencontainers.image.source: "{{ .GitURL }}"
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.licenses: MIT
+
+changelog:
+  use: github
