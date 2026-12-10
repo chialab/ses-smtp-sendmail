@@ -167,11 +167,31 @@ The message is read from stdin. Recipients come from the arguments and, with `-t
 For compatibility with existing callers, `-F NAME`, `-B TYPE`, `-N DSN`, `-R RET`, `-V ENVID`, `-bm`, `-o...` and `-v` are accepted and ignored; any other option is an error.
 Recipients must be full addresses: local users like `root` aren't rewritten.
 
-For PHP's `mail()`, in `php.ini`:
+#### PHP
+
+PHP's `mail()` runs `sendmail -t -i` by default, so a binary copied as `/usr/sbin/sendmail` works as is.
+With the Linux packages, which don't install that link, set it in `php.ini`:
 
 ```ini
-sendmail_path = "/usr/sbin/sendmail -t -i"
+sendmail_path = "/usr/bin/ses-smtp-sendmail sendmail -t -i"
 ```
+
+PHP-FPM clears the environment of its workers (`clear_env = yes`), so `AWS_REGION` and friends don't reach sendmail: pass them in the pool configuration, e.g. `env[AWS_REGION] = $AWS_REGION`, or use `clear_env = no`.
+Credentials from an ECS task role or an EC2 instance profile need no variables, only the region.
+
+#### cron
+
+cron mails the output of each job by running `/usr/sbin/sendmail`, so copy or link the binary there.
+Recipients and sender must be full addresses, and the sender a [verified SES identity](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html):
+
+```crontab
+MAILTO=ops@example.com
+MAILFROM=cron@example.com
+0 3 * * * /usr/local/bin/backup
+```
+
+`MAILFROM` is supported by cronie (Fedora, RHEL, Alpine's `cronie` package) and other implementations: check `man 5 crontab`. Without it, cron writes `From: root` and SES rejects the message.
+Depending on the implementation, sendmail may get the cron daemon's environment instead of the crontab's: make sure `AWS_REGION` is set for the daemon.
 
 The exit codes follow `sysexits.h`, as callers of sendmail expect:
 
